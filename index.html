@@ -13,7 +13,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#2f7d4e,#123a24);--bg2:light-dark(#256a40,#0c2a1a);--ink:#fff;--red:#ff4d5a;--pan:light-dark(#fff,#1b2620);--pink:light-dark(#1d2a22,#eef5ef);--mut:light-dark(#5b6b61,#a9bcb0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overscroll-behavior:none}
 body{background:radial-gradient(120% 70% at 50% 0%,var(--bg) 0%,var(--bg2) 100%) fixed;background-color:var(--bg2);color:var(--ink);font:16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);user-select:none;-webkit-user-select:none}
 header{display:flex;align-items:center;gap:12px;padding:12px 16px 4px;max-width:640px;width:100%;margin:0 auto}
 h1{font-size:34px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.5px}
@@ -26,7 +26,7 @@ button:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
 #dots span{width:46px;height:30px;border-radius:10px;background:rgba(0,0,0,.18);display:grid;place-items:center;font-size:14px;font-weight:700}
 #dots span.on{background:rgba(255,255,255,.28);outline:2px solid #fff}
 #dots span.g{background:#4cc26a}#dots span.y{background:#e6b422}#dots span.o{background:#f07a26}#dots span.r{background:var(--red)}
-#stage{flex:1;position:relative;min-height:0;margin:4px 12px}
+#stage{flex:1;position:relative;min-height:0;margin:4px 32px}
 #cv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;display:block}
 #msg{text-align:center;padding:6px 16px 14px;font-size:17px;font-weight:600;min-height:52px}
 #msg b{color:#ffe14a}
@@ -58,7 +58,7 @@ textarea{width:100%;font:15px/1.4 system-ui;border-radius:12px;padding:8px;margi
 </header>
 <div id="dots"></div>
 <div id="stage"><canvas id="cv" aria-label="Thớt gỗ có trái cây, vuốt để cắt"></canvas><div id="pop"></div></div>
-<div id="msg">Vuốt một đường thẳng để cắt quả thành <b>hai nửa bằng nhau</b></div>
+<div id="msg">Vuốt ngang qua quả để cắt thành <b>hai nửa bằng nhau</b>. Chỉ cần vuốt trong thớt, không cần kéo từ mép</div>
 
 <div id="ov" role="dialog" aria-modal="true">
   <div class="card">
@@ -222,7 +222,10 @@ function frame(now){
 
 /* ---------- vuốt ---------- */
 const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*1000,(e.clientY-r.top)/r.height*1000]};
-cv.addEventListener('pointerdown',e=>{if(busy)return;cv.setPointerCapture(e.pointerId);const p=pt(e);trail=[p,p]});
+let guard=false;
+function arm(){if(guard||window.top!==window)return;guard=true;try{history.pushState({cd:1},'');addEventListener('popstate',()=>{history.pushState({cd:1},'');msg('Suýt thoát game! Hãy <b>bắt đầu vuốt từ trong thớt</b>, không cần kéo từ mép màn hình')})}catch(e){}}
+for(const ev of['touchstart','touchmove'])cv.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+cv.addEventListener('pointerdown',e=>{arm();if(busy)return;cv.setPointerCapture(e.pointerId);const p=pt(e);trail=[p,p]});
 cv.addEventListener('pointermove',e=>{if(trail)trail[1]=pt(e)});
 const up=()=>{if(!trail)return;const[A,B]=trail;trail=null;doCut(A,B)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{trail=null});
@@ -258,10 +261,10 @@ $('#share').addEventListener('click',async()=>{
 function deal(){let bag=store.get('bag');if(!Array.isArray(bag)||bag.some(i=>!(i<FR.length)))bag=[];const out=[];
   while(out.length<ROUNDS){if(!bag.length)bag=order(Math.floor(Math.random()*1e9)).filter(i=>!out.includes(i));out.push(bag.shift())}
   store.set('bag',bag);return out}
-function startFree(){S={mode:'free',seed:Math.floor(Math.random()*1e9),i:0,res:[],list:deal()};$('#ov').classList.remove('show');newFruit();msg('Vuốt một đường thẳng để cắt quả thành <b>hai nửa bằng nhau</b>')}
+function startFree(){S={mode:'free',seed:Math.floor(Math.random()*1e9),i:0,res:[],list:deal()};$('#ov').classList.remove('show');newFruit();msg('Vuốt ngang qua quả để cắt thành <b>hai nửa bằng nhau</b>. Chỉ cần vuốt trong thớt, không cần kéo từ mép')}
 function startDaily(){const done=store.get('day-'+DAYKEY);S={mode:'daily',seed:DAYSEED,i:0,res:[],list:order(DAYSEED).slice(0,ROUNDS)};
   if(done&&done.length===ROUNDS){S.res=done;S.i=ROUNDS;F=null;ui();msg('Bạn đã chơi đề hôm nay rồi');showResult(done.reduce((a,r)=>a+r.s,0));return}
-  $('#ov').classList.remove('show');newFruit();msg('Vuốt một đường thẳng để cắt quả thành <b>hai nửa bằng nhau</b>')}
+  $('#ov').classList.remove('show');newFruit();msg('Vuốt ngang qua quả để cắt thành <b>hai nửa bằng nhau</b>. Chỉ cần vuốt trong thớt, không cần kéo từ mép')}
 $('#again').addEventListener('click',startFree);
 $('#mode').addEventListener('click',()=>S.mode==='daily'?startFree():startDaily());
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&S.i<ROUNDS)$('#ov').classList.remove('show')});

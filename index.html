@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cắt Đều</title>
-<meta name="claude:search" content="Cắt Đều là trò chơi trên điện thoại: vuốt một đường để cắt hơn 20 loại trái cây và rau củ Việt (dưa hấu, xoài, thanh long, khế, chuối, sầu riêng, chôm chôm, măng cụt, dứa, ớt, cà tím, bí ngô...) thành hai nửa bằng nhau nhất có thể. Mỗi ván 5 quả, chấm điểm theo phần trăm, có đề chung mỗi ngày và nút chép kết quả để chia sẻ. Thớt gỗ trên nền xanh lá chuối, kiểu game casual một chạm.">
+<meta name="claude:search" content="Cắt Đều là trò chơi trên điện thoại: vuốt một đường để cắt hơn 20 loại trái cây và rau củ Việt (dưa hấu, xoài, thanh long, khế, chuối, sầu riêng, chôm chôm, măng cụt, dứa, ớt, cà tím, bí ngô...) thành hai nửa bằng nhau nhất có thể. Mỗi ván 5 quả, chấm điểm theo phần trăm, có đề chung mỗi ngày và nút chia sẻ ảnh kết quả. Thớt gỗ trên nền xanh lá chuối, kiểu game casual một chạm.">
 <meta property="og:title" content="Cắt Đều – Bạn cắt trái cây đều tay tới đâu?">
 <meta property="og:description" content="Vuốt một đường, chia quả làm đôi. Mỗi ngày một đề, xem ai trong nhóm cắt đều nhất!">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,7 +47,9 @@ li b{font-weight:700}
 .pri{background:var(--red);color:#fff}
 .sec{background:color-mix(in srgb,var(--pink) 10%,transparent);color:var(--pink)}
 #note{font-size:14px;color:var(--mut);text-align:center;min-height:20px;margin-top:8px}
-textarea{width:100%;font:15px/1.4 system-ui;border-radius:12px;padding:8px;margin-top:8px;display:none}
+#shot{position:fixed;inset:0;background:rgba(5,25,14,.85);display:none;align-items:center;justify-content:center;padding:16px;z-index:7}#shot.show{display:flex}
+.sc{max-width:400px;width:100%;text-align:center;color:#fff;display:grid;gap:12px}.sc p{margin:0;font-size:17px;font-weight:600}.sc b{color:#ffe14a}
+#simg{width:100%;max-height:66vh;object-fit:contain;border-radius:18px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;box-shadow:0 16px 40px rgba(0,0,0,.4)}
 @media (prefers-reduced-motion:reduce){#pop{transition:none}}
 </style>
 </head>
@@ -68,13 +70,13 @@ textarea{width:100%;font:15px/1.4 system-ui;border-radius:12px;padding:8px;margi
     <div class="emo" id="re"></div>
     <ul id="rl"></ul>
     <div class="btns">
-      <button class="pri" id="share" type="button">Chép kết quả để gửi Zalo</button>
+      <button class="pri" id="share" type="button">Chia sẻ ảnh kết quả</button>
       <button class="sec" id="again" type="button">Chơi tự do</button>
     </div>
     <div id="note"></div>
-    <textarea id="ta" rows="4" readonly></textarea>
   </div>
 </div>
+<div id="shot" role="dialog" aria-modal="true"><div class="sc"><img id="simg" alt="Ảnh kết quả Cắt Đều"><p>Nhấn giữ ảnh để <b>lưu</b> hoặc <b>chia sẻ</b>, rồi gửi vào nhóm Zalo</p><button class="pri" id="sclose" type="button">Xong</button></div></div>
 
 <script>
 {
@@ -188,7 +190,7 @@ function path(c,p){c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.lengt
 function body(F){
   ctx.save();ctx.translate(F.x,F.y);ctx.rotate(F.a);ctx.scale(F.s*F.k,F.s/F.k);
   path(ctx,F.d.pts);const g=ctx.createRadialGradient(-.35,-.4,.05,0,0,1.15);g.addColorStop(0,F.d.c1);g.addColorStop(1,F.d.c2);ctx.fillStyle=g;ctx.fill();
-  ctx.save();ctx.clip();F.d.decor&&F.d.decor(ctx,F.d.pts);if(F.d.z){ctx.beginPath();for(const z of F.d.z){ctx.moveTo(z[0][0],z[0][1]);for(const q of z)ctx.lineTo(q[0],q[1]);ctx.closePath()}ctx.fillStyle=F.d.zc;ctx.fill('evenodd')}ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(-.38,-.42,.22,.1,-.6,0,TAU);ctx.fill();ctx.restore();
+  ctx.save();ctx.clip();F.d.decor&&F.d.decor(ctx,F.d.pts);zoneFill(ctx,F.d);ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(-.38,-.42,.22,.1,-.6,0,TAU);ctx.fill();ctx.restore();
   ctx.restore();
 }
 function shadow(p){ctx.save();ctx.translate(16,22);path(ctx,p);ctx.fillStyle='rgba(70,35,10,.28)';ctx.fill();ctx.restore()}
@@ -232,9 +234,6 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{tra
 
 /* ---------- kết quả ---------- */
 function title(t){return t>=490?'Bàn tay vàng!':t>=465?'Dao pháp thượng thừa':t>=430?'Khá đều tay':t>=380?'Hơi lệch chút xíu':'Cần mài dao thêm'}
-function shareText(){const t=S.res.reduce((a,r)=>a+r.s,0),e=S.res.map(r=>EMO[grade(r.s)]).join('');
-  let s=`🔪 Cắt Đều ${S.mode==='daily'?'#'+DAYN:'(tự do)'}: ${t}/500\n${e}\nBạn cắt đều được hơn mình không?`;
-  if(window.top===window)s+='\n'+location.href.split('#')[0];return s}
 function finish(){
   const t=S.res.reduce((a,r)=>a+r.s,0);
   if(S.mode==='daily')store.set('day-'+DAYKEY,S.res);
@@ -249,15 +248,50 @@ function showResult(t){
   $('#re').textContent=S.res.map(r=>EMO[grade(r.s)]).join(' ');
   $('#rl').innerHTML=S.res.map(r=>`<li><span>${r.n}</span><b>${r.p.toFixed(1)}% · ${r.s} điểm</b></li>`).join('');
   $('#again').textContent=S.mode==='daily'?'Chơi tự do':'Chơi ván mới';
-  $('#note').textContent='';$('#ta').style.display='none';
-  $('#ov').classList.add('show');
+  $('#note').textContent='';
+  $('#ov').classList.add('show');prep();
 }
+const GC={g:'#3fb85f',y:'#e0a91c',o:'#ee7322',r:'#ef3b4a'};
+function zoneFill(c,d){if(!d.z)return;c.beginPath();for(const z of d.z){c.moveTo(z[0][0],z[0][1]);for(const q of z)c.lineTo(q[0],q[1]);c.closePath()}c.fillStyle=d.zc;c.fill('evenodd')}
+function icon(c,d,x,y,s){c.save();c.translate(x,y);c.rotate(-.35);c.scale(s,s);path(c,d.pts);const g=c.createRadialGradient(-.35,-.4,.05,0,0,1.15);g.addColorStop(0,d.c1);g.addColorStop(1,d.c2);c.fillStyle=g;c.fill();
+  c.save();c.clip();d.decor&&d.decor(c,d.pts);zoneFill(c,d);c.restore();path(c,d.pts);c.lineWidth=3/s;c.strokeStyle=d.ln;c.stroke();c.restore()}
+async function shot(){
+  try{await document.fonts.load('800 60px "Baloo 2"');await document.fonts.ready}catch(e){}
+  const W=1080,H=1440,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),FN='"Baloo 2",system-ui,sans-serif';
+  const t=S.res.reduce((a,r)=>a+r.s,0),rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect(X,Y,w,h,r)};
+  let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2f7d4e');g.addColorStop(1,'#123a24');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#fff';x.font=`800 104px ${FN}`;x.fillText('Cắt Đều',72,170);
+  x.globalAlpha=.85;x.font=`600 40px ${FN}`;x.fillText(S.mode==='daily'?`Đề #${DAYN} · ngày ${D}/${Mo}`:'Chơi tự do',76,232);x.globalAlpha=1;
+  x.fillStyle='rgba(0,0,0,.28)';rr(52,296,W-96,930,56);x.fill();
+  g=x.createLinearGradient(0,280,W,1210);g.addColorStop(0,'#e7b77a');g.addColorStop(1,'#c98c4c');x.fillStyle=g;rr(44,280,W-88,930,56);x.fill();
+  x.save();x.clip();x.strokeStyle='rgba(120,70,25,.16)';x.lineWidth=4;
+  for(let k=0;k<15;k++){x.beginPath();for(let X=0;X<=W;X+=30){const Y=280+66*k+18*Math.sin(X/150+k*1.7)+7*Math.sin(X/40+k);X?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}x.restore();
+  x.fillStyle='#4a2a0c';x.font=`800 62px ${FN}`;x.fillText(title(t),100,384);
+  x.fillStyle='#d8323f';x.font=`800 230px ${FN}`;const ts=String(t);x.fillText(ts,90,600);const sw=x.measureText(ts).width;
+  x.fillStyle='#6b4520';x.font=`700 66px ${FN}`;x.fillText('/ 500',90+sw+22,600);
+  S.res.forEach((r,i)=>{const X=102+i*180,Y=644;x.fillStyle=GC[grade(r.s)];rr(X,Y,156,120,28);x.fill();x.fillStyle='#fff';x.textAlign='center';x.font=`800 62px ${FN}`;x.fillText(String(r.s),X+78,Y+84);x.textAlign='left'});
+  S.res.forEach((r,i)=>{const Y=866+i*74,d=FR.find(f=>f.n===r.n);
+    if(i){x.fillStyle='rgba(90,50,15,.18)';x.fillRect(100,Y-52,W-200,3)}
+    if(d)icon(x,d,132,Y-16,30);x.fillStyle='#3a2208';x.font=`700 44px ${FN}`;x.fillText(r.n,184,Y);
+    x.textAlign='right';x.fillText(`${r.p.toFixed(1)} : ${(100-r.p).toFixed(1)}`,W-100,Y);x.textAlign='left'});
+  x.fillStyle='#fff';x.textAlign='center';x.font=`800 52px ${FN}`;x.fillText('Bạn cắt đều được hơn không?',W/2,1320);
+  if(window.top===window&&location.protocol.startsWith('http')){x.globalAlpha=.7;x.font=`600 32px ${FN}`;x.fillText(location.host+location.pathname.replace(/\/index\.html$/,'/'),W/2,1385);x.globalAlpha=1}
+  x.textAlign='left';return c;
+}
+let SH=null;
+async function prep(){SH=null;try{const c=await shot(),url=c.toDataURL('image/png');let file=null;
+  try{const bl=await new Promise(r=>c.toBlob(r,'image/png'));file=new File([bl],'cat-deu-ket-qua.png',{type:'image/png'})}catch(e){}
+  SH={url,file}}catch(e){}}
+function preview(){if(!SH)return;$('#simg').src=SH.url;$('#shot').classList.add('show')}
 $('#share').addEventListener('click',async()=>{
-  const s=shareText();
-  try{if(navigator.share&&window.top===window){await navigator.share({text:s});return}}catch(e){if(e&&e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(s);$('#note').textContent='Đã chép! Mở Zalo và dán vào nhóm nhé.'}
-  catch(e){const ta=$('#ta');ta.value=s;ta.style.display='block';ta.select();$('#note').textContent='Giữ ngón tay để chép đoạn dưới đây:'}
+  if(!SH){$('#note').textContent='Đang tạo ảnh…';await prep();$('#note').textContent=''}
+  if(!SH)return;
+  const f=SH.file;
+  if(f&&window.top===window&&navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==='AbortError')return}}
+  preview();
 });
+$('#sclose').addEventListener('click',()=>$('#shot').classList.remove('show'));
 function deal(){let bag=store.get('bag');if(!Array.isArray(bag)||bag.some(i=>!(i<FR.length)))bag=[];const out=[];
   while(out.length<ROUNDS){if(!bag.length)bag=order(Math.floor(Math.random()*1e9)).filter(i=>!out.includes(i));out.push(bag.shift())}
   store.set('bag',bag);return out}
